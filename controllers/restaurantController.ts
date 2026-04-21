@@ -1,0 +1,152 @@
+import type { Request, Response } from "express";
+import type { Restaurant } from "../types/restaurant";
+import { nanoid } from "nanoid";
+import {
+  cuisineKey,
+  cuisinesKey,
+  restaurantCuisinesKeyById,
+  restaurantKeyById,
+  reviewDetailsKeyById,
+  reviewKeyById,
+} from "../utils/keys";
+import redisClient from "../config/redis";
+import { BadRequestError, NotFoundError } from "../utils/error";
+import type {
+  CreateReviewParams,
+  DeleteReviewParams,
+  GetReviewParams,
+  Review,
+} from "../types/review";
+
+export const createRestaurant = async (req: Request, res: Response) => {
+  const { name, location, cuisines } = req.body as Restaurant;
+  const id = nanoid();
+  const restaurantKey = restaurantKeyById(id);
+  const hashData = { id, name, location };
+  try {
+    if (redisClient.isOpen) {
+      await Promise.all([
+        ...cuisines.map((cuisine) =>
+          Promise.all([
+            redisClient.sAdd(cuisinesKey, cuisine),
+            redisClient.sAdd(cuisineKey(cuisine), id),
+            redisClient.sAdd(restaurantCuisinesKeyById(id), cuisine),
+          ]),
+        ),
+        redisClient.hSet(restaurantKey, hashData),
+      ]);
+    }
+  } catch (error) {
+    console.error("Failed to cache URL:", error);
+  }
+  res.status(201).json({ message: "Restaurant created", hashData });
+};
+
+export const getRestaurant = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  const { id } = req.params;
+  const restaurantKey = restaurantKeyById(id);
+  try {
+    if (redisClient.isOpen) {
+      const exists = await redisClient.exists(restaurantKey);
+      if (!exists) {
+        throw new NotFoundError("Restaurant not found");
+      }
+      const [viewCount, restaurantData, cuisines] = await Promise.all([
+        redisClient.hIncrBy(restaurantKey, "viewCount", 1),
+        redisClient.hGetAll(restaurantKey),
+        redisClient.sMembers(restaurantCuisinesKeyById(id)),
+      ]);
+      return res
+        .status(200)
+        .json({ viewCount, data: { ...restaurantData, cuisines } });
+    }
+  } catch (error) {
+    console.error("Failed to retrieve restaurant:", error);
+    throw new BadRequestError("Failed to retrieve restaurant data");
+  }
+};
+
+export const createReviewByRestaurant = async (
+  req: Request<CreateReviewParams>,
+  res: Response,
+) => {
+  const { restaurantId } = req.params;
+  /*  if (typeof restaurantId !== "string") {
+    throw new BadRequestError("Invalid restaurantId");
+  } */
+  const data = req.body as Review;
+  const reviewId = nanoid();
+  const reviewKey = reviewKeyById(restaurantId);
+  const reviewDetailsKey = reviewDetailsKeyById(reviewId);
+  const reviewData = {
+    id: reviewId,
+    restaurantId,
+    ...data,
+    timeStamp: Date.now(),
+  };
+  try {
+    if (redisClient.isOpen) {
+      await Promise.all([
+        redisClient.lPush(reviewKey, reviewId),
+        redisClient.hSet(reviewDetailsKey, reviewData),
+      ]);
+    }
+    res.status(201).json({ message: "Review created", data: reviewData });
+  } catch (error) {
+    console.error("Failed to create review:", error);
+    throw new BadRequestError("Failed to create review");
+  }
+};
+
+export const getReviewsByRestaurant = async (
+  req: Request<GetReviewParams>,
+  res: Response,
+) => {
+  const { restaurantId } = req.params;
+  const { page = "1", limit = "10" } = req.query;
+  const start = (Number(page) - 1) * Number(limit);
+  const end = start + Number(limit) - 1;
+  try {
+    if (redisClient.isOpen) {
+      const reviewKey = reviewKeyById(restaurantId);
+      const reviewIds = await redisClient.lRange(reviewKey, start, end);
+      console.log(reviewIds);
+      const reviews = await Promise.all(
+        reviewIds.map((reviewId) =>
+          redisClient.hGetAll(reviewDetailsKeyById(reviewId)),
+        ),
+      );
+      console.log(reviews);
+      res.status(200).json({ data: reviews });
+    }
+  } catch (error) {
+    throw new BadRequestError("Failed to retrieve reviews");
+  }
+};
+
+export const deleteReviewByRestaurant = async (
+  req: Request<DeleteReviewParams>,
+  res: Response,
+) => {
+  const { restaurantId, reviewId } = req.params;
+  try {
+    if (redisClient.isOpen) {
+      const reviewKey = reviewKeyById(restaurantId);
+      const reviewDetailsKey = reviewDetailsKeyById(reviewId);
+      const exists = await redisClient.exists(reviewDetailsKey);
+      if (!exists) {
+        throw new NotFoundError("Review not found");
+      }
+      await Promise.all([
+        redisClient.lRem(reviewKey, 1, reviewId),
+        redisClient.del(reviewDetailsKey),
+      ]);
+      res.status(200).json({ message: "Review deleted" });
+    }
+  } catch (error) {
+    throw new BadRequestError("Failed to delete review");
+  }
+};
