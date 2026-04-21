@@ -1,0 +1,5 @@
+###GET CUISINES
+GET http://localhost:3005/cuisines
+
+###GET CUISINE BY TYPE
+GET http://localhost:3005/cuisines/American

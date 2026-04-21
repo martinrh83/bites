@@ -1,9 +1,12 @@
 import { Router } from "express";
+import {
+  getCuisines,
+  getRestaurantsByCuisine,
+} from "../controllers/cuisineController";
 
 const router = Router();
 
-router.get("/", (req, res) => {
-  res.send("Cuisine route");
-});
+router.get("/", getCuisines);
+router.get("/:cuisine", getRestaurantsByCuisine);
 
 export default router;
