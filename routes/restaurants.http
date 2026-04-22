@@ -3,7 +3,7 @@ POST http://localhost:3005/restaurants
 Content-Type: application/json
 
 {
-  "name": "Burger King",
+  "name": "SLIM CHICKEN",
   "location": "123 Main St, bs as, Argentina",
   "cuisines": ["American"]
 }
@@ -11,14 +11,18 @@ Content-Type: application/json
 ### get restaurant by id
 GET http://localhost:3005/restaurants/pqaV30irUEJpuYLksKmEk
 
+
+### get all restaurants
+GET http://localhost:3005/restaurants
+
 ### CREATE REVIEW
 
-POST http://localhost:3005/restaurants/lEC22EIyIJ8HtuQKHmLhY/reviews
+POST http://localhost:3005/restaurants/TVMWtsW8V2VRbgW9ua0ei/reviews
 Content-Type: application/json
 
 {
-  "review": "Great ssss!",
-  "rating": 5
+  "review": "Great chicken!",
+  "rating": 1
 }
 
 ### GET REVIEWS

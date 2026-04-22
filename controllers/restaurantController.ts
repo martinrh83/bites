@@ -6,6 +6,7 @@ import {
   cuisinesKey,
   restaurantCuisinesKeyById,
   restaurantKeyById,
+  restaurantsByRatingKey,
   reviewDetailsKeyById,
   reviewKeyById,
 } from "../utils/keys";
@@ -18,6 +19,28 @@ import type {
   Review,
 } from "../types/review";
 
+export const getRestaurants = async (req: Request, res: Response) => {
+  const { page = "1", limit = "10" } = req.query;
+  const start = (Number(page) - 1) * Number(limit);
+  const end = start + Number(limit) - 1;
+
+  try {
+    if (redisClient.isOpen) {
+      const restaurantIds = await redisClient.zRange(
+        restaurantsByRatingKey,
+        start,
+        end,
+        { REV: true },
+      );
+      const restaurants = await Promise.all(
+        restaurantIds.map((id) => redisClient.hGetAll(restaurantKeyById(id))),
+      );
+      res.status(200).json({ restaurants });
+    }
+  } catch (error) {
+    throw new BadRequestError("Failed to retrieve restaurants");
+  }
+};
 export const createRestaurant = async (req: Request, res: Response) => {
   const { name, location, cuisines } = req.body as Restaurant;
   const id = nanoid();
@@ -34,6 +57,7 @@ export const createRestaurant = async (req: Request, res: Response) => {
           ]),
         ),
         redisClient.hSet(restaurantKey, hashData),
+        redisClient.zAdd(restaurantsByRatingKey, { value: id, score: 0 }),
       ]);
     }
   } catch (error) {
@@ -59,7 +83,7 @@ export const getRestaurant = async (
         redisClient.hGetAll(restaurantKey),
         redisClient.sMembers(restaurantCuisinesKeyById(id)),
       ]);
-      return res
+      res
         .status(200)
         .json({ viewCount, data: { ...restaurantData, cuisines } });
     }
@@ -89,9 +113,26 @@ export const createReviewByRestaurant = async (
   };
   try {
     if (redisClient.isOpen) {
-      await Promise.all([
+      const [reviewCount, setResult, totalStars] = await Promise.all([
         redisClient.lPush(reviewKey, reviewId),
         redisClient.hSet(reviewDetailsKey, reviewData),
+        redisClient.hIncrBy(
+          restaurantKeyById(restaurantId),
+          "totalStars",
+          data.rating,
+        ),
+      ]);
+      const averageRating = Number((totalStars / reviewCount).toFixed(1));
+      await Promise.all([
+        redisClient.zAdd(restaurantsByRatingKey, {
+          value: restaurantId,
+          score: averageRating,
+        }),
+        redisClient.hSet(
+          restaurantKeyById(restaurantId),
+          "avgStars",
+          averageRating,
+        ),
       ]);
     }
     res.status(201).json({ message: "Review created", data: reviewData });

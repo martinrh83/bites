@@ -6,6 +6,7 @@ import {
   createReviewByRestaurant,
   deleteReviewByRestaurant,
   getRestaurant,
+  getRestaurants,
   getReviewsByRestaurant,
 } from "../controllers/restaurantController";
 import { ReviewSchema } from "../types/review";
@@ -13,9 +14,7 @@ import { ReviewSchema } from "../types/review";
 const router = Router();
 
 // Define routes for restaurant-related operations
-router.get("/", (req, res) => {
-  res.send("List of restaurants");
-});
+router.get("/", getRestaurants);
 router.post(
   "/:restaurantId/reviews",
   validate(ReviewSchema),
