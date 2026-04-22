@@ -9,6 +9,7 @@ import {
   restaurantsByRatingKey,
   reviewDetailsKeyById,
   reviewKeyById,
+  weatherKeyById,
 } from "../utils/keys";
 import redisClient from "../config/redis";
 import { BadRequestError, NotFoundError } from "../utils/error";
@@ -189,5 +190,45 @@ export const deleteReviewByRestaurant = async (
     }
   } catch (error) {
     throw new BadRequestError("Failed to delete review");
+  }
+};
+
+export const checkWeatherByLocation = async (
+  req: Request<{ restaurantId: string }>,
+  res: Response,
+) => {
+  const { restaurantId } = req.params;
+  try {
+    if (redisClient.isOpen) {
+      const weatherKey = weatherKeyById(restaurantId);
+      const cachedWeather = await redisClient.get(weatherKey);
+      if (cachedWeather) {
+        console.log("cache hit");
+        return res.status(200).json({ data: JSON.parse(cachedWeather) });
+      }
+      const coords = await redisClient.hGet(
+        restaurantKeyById(restaurantId),
+        "location",
+      );
+      if (!coords) {
+        throw new NotFoundError("Restaurant location not found");
+      }
+      const [lat, lon] = coords.split(",");
+      console.log(lat, lon);
+      const response = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${process.env.WEATHER_API_KEY}`,
+      );
+      console.log(response);
+      if (!response.ok) {
+        throw new BadRequestError("Failed to fetch weather data");
+      }
+      const weatherData = await response.json();
+      await redisClient.set(weatherKey, JSON.stringify(weatherData), {
+        EX: 60,
+      });
+      res.status(200).json({ data: weatherData });
+    }
+  } catch (error) {
+    throw new BadRequestError("Failed to check weather");
   }
 };

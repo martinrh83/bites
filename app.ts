@@ -2,9 +2,10 @@ import express from "express";
 import cuisineRoutes from "./routes/cuisineRoutes";
 import restaurantRoutes from "./routes/restaurantRoutes";
 import errorHandler from "./middleware/errorHandler";
+import morgan from "morgan";
 
 const app = express();
-
+app.use(morgan("dev"));
 app.use(express.json());
 
 app.use("/cuisines", cuisineRoutes);

@@ -3,13 +3,13 @@ POST http://localhost:3005/restaurants
 Content-Type: application/json
 
 {
-  "name": "SLIM CHICKEN",
-  "location": "123 Main St, bs as, Argentina",
+  "name": "KFC",
+  "location": "-24.804221, -65.429322",
   "cuisines": ["American"]
 }
 
 ### get restaurant by id
-GET http://localhost:3005/restaurants/pqaV30irUEJpuYLksKmEk
+GET http://localhost:3005/restaurants/fwvVfXRyhcR4sUSqvAiax
 
 
 ### get all restaurants
@@ -17,7 +17,7 @@ GET http://localhost:3005/restaurants
 
 ### CREATE REVIEW
 
-POST http://localhost:3005/restaurants/TVMWtsW8V2VRbgW9ua0ei/reviews
+POST http://localhost:3005/restaurants/fwvVfXRyhcR4sUSqvAiax/reviews
 Content-Type: application/json
 
 {
@@ -26,7 +26,10 @@ Content-Type: application/json
 }
 
 ### GET REVIEWS
-GET  http://localhost:3005/restaurants/lEC22EIyIJ8HtuQKHmLhY/reviews
+GET  http://localhost:3005/restaurants/fwvVfXRyhcR4sUSqvAiax/reviews
 
 ### DELETE review
-DELETE http://localhost:3005/restaurants/lEC22EIyIJ8HtuQKHmLhY/reviews/5lJAMLiL-8nXxg8RKvkV3
+DELETE http://localhost:3005/restaurants/fwvVfXRyhcR4sUSqvAiax/reviews/5lJAMLiL-8nXxg8RKvkV3
+
+### GET WEATHER
+GET http://localhost:3005/restaurants/fwvVfXRyhcR4sUSqvAiax/weather

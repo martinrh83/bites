@@ -2,6 +2,7 @@ import { Router } from "express";
 import { validate } from "../middleware/validate";
 import { RestaurantSchema } from "../types/restaurant";
 import {
+  checkWeatherByLocation,
   createRestaurant,
   createReviewByRestaurant,
   deleteReviewByRestaurant,
@@ -23,6 +24,7 @@ router.post(
 router.get("/:restaurantId/reviews", getReviewsByRestaurant);
 router.delete("/:restaurantId/reviews/:reviewId", deleteReviewByRestaurant);
 router.get("/:id", getRestaurant);
+router.get("/:restaurantId/weather", checkWeatherByLocation);
 router.post("/", validate(RestaurantSchema), createRestaurant);
 
 export default router;
