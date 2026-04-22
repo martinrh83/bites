@@ -12,12 +12,12 @@ export const RestaurantDetailsSchema = z.object({
   links: z.array(
     z.object({
       name: z.string().min(1, { error: "Link name is required" }),
-      url: z.url({ message: "Invalid URL format" }),
+      url: z.url({ error: "Invalid URL format" }),
     }),
   ),
   contact: z.object({
     phone: z.string().min(1, { error: "Phone number is required" }),
-    email: z.email({ message: "Invalid email format" }),
+    email: z.email({ error: "Invalid email format" }),
   }),
 });
 

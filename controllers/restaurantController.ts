@@ -1,10 +1,11 @@
 import type { Request, Response } from "express";
-import type { Restaurant } from "../types/restaurant";
+import type { Restaurant, RestaurantDetails } from "../types/restaurant";
 import { nanoid } from "nanoid";
 import {
   cuisineKey,
   cuisinesKey,
   restaurantCuisinesKeyById,
+  restaurantDetailsKeyById,
   restaurantKeyById,
   restaurantsByRatingKey,
   reviewDetailsKeyById,
@@ -230,5 +231,38 @@ export const checkWeatherByLocation = async (
     }
   } catch (error) {
     throw new BadRequestError("Failed to check weather");
+  }
+};
+
+export const createRestaurantDetails = async (
+  req: Request<{ restaurantId: string }>,
+  res: Response,
+) => {
+  const { restaurantId } = req.params;
+  const data = req.body as RestaurantDetails;
+  if (redisClient.isOpen) {
+    try {
+      const restaurantDetailsKey = restaurantDetailsKeyById(restaurantId);
+      await redisClient.json.set(restaurantDetailsKey, ".", data);
+      res.json({ message: "Restaurant details created", data });
+    } catch (error) {
+      throw new BadRequestError("Failed to create restaurant details");
+    }
+  }
+};
+
+export const getRestaurantDetails = async (
+  req: Request<{ restaurantId: string }>,
+  res: Response,
+) => {
+  const { restaurantId } = req.params;
+  if (redisClient.isOpen) {
+    try {
+      const restaurantDetailsKey = restaurantDetailsKeyById(restaurantId);
+      const data = await redisClient.json.get(restaurantDetailsKey);
+      res.json({ data });
+    } catch (error) {
+      throw new BadRequestError("Failed to retrieve restaurant details");
+    }
   }
 };

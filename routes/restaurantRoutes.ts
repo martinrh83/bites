@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { validate } from "../middleware/validate";
-import { RestaurantSchema } from "../types/restaurant";
+import { RestaurantDetailsSchema, RestaurantSchema } from "../types/restaurant";
 import {
   checkWeatherByLocation,
   createRestaurant,
+  createRestaurantDetails,
   createReviewByRestaurant,
   deleteReviewByRestaurant,
   getRestaurant,
+  getRestaurantDetails,
   getRestaurants,
   getReviewsByRestaurant,
 } from "../controllers/restaurantController";
@@ -25,6 +27,12 @@ router.get("/:restaurantId/reviews", getReviewsByRestaurant);
 router.delete("/:restaurantId/reviews/:reviewId", deleteReviewByRestaurant);
 router.get("/:id", getRestaurant);
 router.get("/:restaurantId/weather", checkWeatherByLocation);
+router.get("/:restaurantId/details", getRestaurantDetails);
+router.post(
+  "/:restaurantId/details",
+  validate(RestaurantDetailsSchema),
+  createRestaurantDetails,
+);
 router.post("/", validate(RestaurantSchema), createRestaurant);
 
 export default router;
