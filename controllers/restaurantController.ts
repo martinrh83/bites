@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import {
   cuisineKey,
   cuisinesKey,
+  indexKey,
   restaurantCuisinesKeyById,
   restaurantDetailsKeyById,
   restaurantKeyById,
@@ -264,5 +265,15 @@ export const getRestaurantDetails = async (
     } catch (error) {
       throw new BadRequestError("Failed to retrieve restaurant details");
     }
+  }
+};
+
+export const searchRestaurantByName = async (req: Request, res: Response) => {
+  const { q } = req.query;
+  try {
+    const searchResults = await redisClient.ft.search(indexKey, `@name:${q}*`);
+    res.status(200).json({ data: searchResults });
+  } catch (error) {
+    throw new BadRequestError("Failed to search restaurants");
   }
 };

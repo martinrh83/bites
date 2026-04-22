@@ -53,3 +53,6 @@ Content-Type: application/json
     "email": "info@gmail.com"
   }
 }
+
+###search restaurant by name
+GET http://localhost:3005/restaurants/search?q=macca
